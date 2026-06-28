@@ -1,0 +1,37 @@
+name: Triage Pipeline Bug
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  auto-triage:
+    # This job only runs if the issue contains the exact 'Type: Bug' label
+    if: "contains(github.event.issue.labels.*.name, 'Type: Bug')"
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Welcome and Auto-Assign Triage
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNumber = context.issue.number;
+            const opener = context.payload.sender.login;
+
+            // 1. Post an automated technical welcome comment
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: `🤖 **Automated Pipeline Triage**\n\nHello @${opener}, thank you for reporting this pipeline failure.\n\nOur data engineering team has been notified. Please make sure you have attached the corresponding error logs or tracebacks so we can replicate and debug the failure efficiently.`
+            });
+
+            // 2. Auto-assign a default priority label (uncomment if needed)
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              labels: ['Priority: Medium']
+            });

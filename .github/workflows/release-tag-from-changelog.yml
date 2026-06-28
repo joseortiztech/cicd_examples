@@ -1,0 +1,93 @@
+name: Release Tag From Changelog
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths:
+      - CHANGELOG.md
+      - pyproject.toml
+      - src/pipeline/__init__.py
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version from CHANGELOG.md
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(grep -E '^## \[[0-9]+\.[0-9]+\.[0-9]+\] - ' CHANGELOG.md | head -n1 | sed -E 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\] - .*/\1/')
+          if [[ -z "$VERSION" ]]; then
+            echo "Could not find a release header in CHANGELOG.md (expected: ## [X.Y.Z] - YYYY-MM-DD)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Validate version consistency
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          PYPROJECT_VERSION=$(grep -E '^version = "' pyproject.toml | head -n1 | sed -E 's/version = "([^"]+)"/\1/')
+          INIT_VERSION=$(grep -E '^__version__ = "' src/pipeline/__init__.py | head -n1 | sed -E 's/__version__ = "([^"]+)"/\1/')
+
+          [[ "$VERSION" == "$PYPROJECT_VERSION" ]] || {
+            echo "Mismatch: CHANGELOG=$VERSION, pyproject.toml=$PYPROJECT_VERSION"
+            exit 1
+          }
+
+          [[ "$VERSION" == "$INIT_VERSION" ]] || {
+            echo "Mismatch: CHANGELOG=$VERSION, src/pipeline/__init__.py=$INIT_VERSION"
+            exit 1
+          }
+
+      - name: Ensure tag does not exist
+        shell: bash
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists"
+            exit 1
+          fi
+
+      - name: Create and push tag
+        shell: bash
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+
+      - name: Extract release notes for version
+        id: notes
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\["v"\\] - " {capture=1; next}
+            /^## \[/ && capture {exit}
+            capture {print}
+          ' CHANGELOG.md > release_notes.md
+
+          if [[ ! -s release_notes.md ]]; then
+            echo "No release notes found for version $VERSION in CHANGELOG.md"
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file release_notes.md

@@ -1,0 +1,51 @@
+name: "🚀 Feature Request"
+description: Suggest a new feature, data source, or pipeline enhancement.
+title: "[FEATURE]: "
+labels: ["Type: Enhancement", "Status: Waiting for Approval"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for suggesting a new feature for our data pipeline! Please fill out this form to help us understand the scope and value of your proposal.
+
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: Feature Description
+      description: A clear and concise description of what the new feature or improvement is.
+      placeholder: "e.g., We need to add a new OSINT source for articles from..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pipeline-scope
+    attributes:
+      label: Pipeline Component Scope
+      description: Which part of the data stack will this feature primarily impact?
+      options:
+        - "Data Ingestion (New Scraper / API Integration)"
+        - "Data Transformation (ETL / new SQL models)"
+        - "Data Storage (Database schema changes / Data Lake)"
+        - "Orchestration & Automation (Docler / GitHub Actions)"
+        - "CI/CD & Developer Experience"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: business-value
+    attributes:
+      label: Use Case & Business Value
+      description: Why do we need this? How does it benefit the OSINT articles pipeline (e.g., higher data quality, missing metadata, faster execution)?
+      placeholder: "e.g., This new source will increase our article coverage by 20% in the LATAM region..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical-approach
+    attributes:
+      label: Proposed Technical Solution (Optional)
+      description: If you have an implementation idea, python libraries to use, or architecture changes in mind, please describe them here.
+      placeholder: "e.g., We can use requests and BeautifulSoup to extract the JSON schema from the target site..."
+    validations:
+      required: false

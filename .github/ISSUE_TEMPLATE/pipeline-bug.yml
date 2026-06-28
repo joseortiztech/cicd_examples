@@ -1,0 +1,56 @@
+name: "🐛 Data Pipeline Failure"
+description: Report a broken pipeline, data ingestion error, or transformation bug.
+title: "[BUG]: "
+labels: ["Type: Bug", "Status: Waiting for Approval"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide as much technical detail as possible to help us debug the pipeline failure.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Pipeline Component
+      description: Which part of the data pipeline is failing?
+      options:
+        - "Data Ingestion / Scrapers"
+        - "Data Transformation (ETL/SQL)"
+        - "Data Loading / Storage"
+        - "Orchestration (Docker/GitHub Actions)"
+        - "Other"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where did the failure occur?
+      options:
+        - Production
+        - Staging / Dev
+        - Local Environment
+    validations:
+      required: true
+
+  - type: textarea
+    id: error-logs
+    attributes:
+      label: Traceback / Error Logs
+      description: Paste the terminal output, GitHub Actions logs, or database error messages here.
+      placeholder: |
+        Traceback (most recent call last):
+          File "pipeline/extract.py", line 42, in fetch_articles
+            raise ConnectionError("OSINT Source Target API timeout")
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected Behavior vs Actual Behavior
+      description: What should the data look like, and what are you getting instead (e.g., missing columns, null values, empty rows)?
+    validations:
+      required: false
